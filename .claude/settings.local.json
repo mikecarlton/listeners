@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(go build:*)",
+      "Bash(GOOS=linux go build:*)",
+      "Bash(ls:*)",
+      "Bash(scp:*)",
+      "Bash(ssh:*)"
+    ]
+  }
+}

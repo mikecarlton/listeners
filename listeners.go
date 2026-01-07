@@ -40,11 +40,11 @@ func main() {
 		case "-j":
 			jsonOutput = true
 		case "-t":
-			SetField(protocols, "tcp", "Enabled", true)
-			SetField(protocols, "udp", "Enabled", false)
+			protocols.SetTCPEnabled(true)
+			protocols.SetUDPEnabled(false)
 		case "-u":
-			SetField(protocols, "udp", "Enabled", true)
-			SetField(protocols, "tcp", "Enabled", false)
+			protocols.SetUDPEnabled(true)
+			protocols.SetTCPEnabled(false)
 		case "-q":
 			quiet = true
 		case "-x":
@@ -98,9 +98,15 @@ func main() {
 	if jsonOutput {
 		fmt.Printf("[")
 		separator := ""
-		for _, name := range []string{"udp", "tcp"} {
-			listeners := protocols[name].Listeners
-			for _, listener := range listeners {
+		protocolsToOutput := []struct {
+			name      string
+			listeners []Listener
+		}{
+			{"udp", protocols.UDP.Listeners},
+			{"tcp", protocols.TCP.Listeners},
+		}
+		for _, p := range protocolsToOutput {
+			for _, listener := range p.listeners {
 				json, err := json.Marshal(listener)
 				if err != nil {
 					panic(err)
@@ -112,17 +118,24 @@ func main() {
 		fmt.Printf("\n]\n")
 	} else {
 		stanza := 0
-		for _, name := range []string{"udp", "tcp"} {
+		protocolsToOutput := []struct {
+			name      string
+			listeners []Listener
+		}{
+			{"udp", protocols.UDP.Listeners},
+			{"tcp", protocols.TCP.Listeners},
+		}
+		for _, p := range protocolsToOutput {
 			lines := [][]string{}
 			if !suppressHeaders {
-				header := []string{strings.ToUpper(name), "ADDR", "USER"}
+				header := []string{strings.ToUpper(p.name), "ADDR", "USER"}
 				if isRoot() {
 					header = append(header, "PID", "CMD")
 				}
 				lines = [][]string{header}
 			}
 
-			for _, listener := range protocols[name].Listeners {
+			for _, listener := range p.listeners {
 				line := []string{fmt.Sprintf("%d", listener.Port), strings.Join(listener.Addresses, ", "), listener.User}
 				if isRoot() {
 					line = append(line, fmt.Sprintf("%d", listener.PID), strings.Join(listener.Cmd, " "))

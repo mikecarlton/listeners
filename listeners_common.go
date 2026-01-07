@@ -22,6 +22,47 @@ type Protocol struct {
 	Listeners   []Listener // flattened list of listening sockets
 }
 
+type Protocols struct {
+	TCP *Protocol
+	UDP *Protocol
+}
+
+// NewProtocols creates a new Protocols instance
+func NewProtocols(tcpFiles, udpFiles []string, tcpState, udpState string) *Protocols {
+	return &Protocols{
+		TCP: &Protocol{Files: tcpFiles, ListenState: tcpState, Enabled: true},
+		UDP: &Protocol{Files: udpFiles, ListenState: udpState, Enabled: true},
+	}
+}
+
+// SetTCPFiles sets the files for TCP protocol
+func (p *Protocols) SetTCPFiles(files []string) {
+	p.TCP.Files = files
+}
+
+// SetUDPFiles sets the files for UDP protocol
+func (p *Protocols) SetUDPFiles(files []string) {
+	p.UDP.Files = files
+}
+
+// SetTCPEnabled enables or disables TCP protocol
+func (p *Protocols) SetTCPEnabled(enabled bool) {
+	p.TCP.Enabled = enabled
+}
+
+// SetUDPEnabled enables or disables UDP protocol
+func (p *Protocols) SetUDPEnabled(enabled bool) {
+	p.UDP.Enabled = enabled
+}
+
+// AllListeners returns all listeners from both TCP and UDP
+func (p *Protocols) AllListeners() []Listener {
+	all := make([]Listener, 0, len(p.UDP.Listeners)+len(p.TCP.Listeners))
+	all = append(all, p.UDP.Listeners...)
+	all = append(all, p.TCP.Listeners...)
+	return all
+}
+
 type Socket struct {
 	Address string
 	UID     int
@@ -64,32 +105,6 @@ func username(uid int) string {
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
-}
-
-func SetField(protocols map[string]*Protocol, name string, field string, value interface{}) {
-	protocol, ok := protocols[name]
-	if !ok {
-		panic(fmt.Sprintf("protocol %s not found", name))
-	}
-
-	switch field {
-	case "Files":
-		files, ok := value.([]string)
-		if !ok {
-			panic(fmt.Sprintf("invalid value for Files: %v", value))
-		}
-		protocol.Files = files
-	case "Enabled":
-		enabled, ok := value.(bool)
-		if !ok {
-			panic(fmt.Sprintf("invalid value for Enabled: %v", value))
-		}
-		protocol.Enabled = enabled
-	default:
-		panic(fmt.Sprintf("unknown field: %s", field))
-	}
-
-	protocols[name] = protocol
 }
 
 func makePortFilter(ports string) *map[PortNumber]bool {

@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build-linux",
+      "type": "shell",
+      "command": "CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./bin/listeners-linux-amd64 -ldflags '-w -s'",
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "test-on-remote",
+      "type": "shell",
+      "command": "scp ./bin/listeners-linux-amd64 share.local:/tmp && ssh share.local '/tmp/listeners-linux-amd64'",
+      "dependsOn": ["build-linux"]
+    }
+  ]
+}

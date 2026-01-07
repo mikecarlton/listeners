@@ -24,23 +24,25 @@ const (
 )
 
 // initProtocols returns the platform-specific protocol configuration
-func initProtocols() map[string]*Protocol {
-	return map[string]*Protocol{
-		"udp": {Files: []string{UDPv4, UDPv6}, ListenState: "07", Enabled: true},
-		"tcp": {Files: []string{TCPv4, TCPv6}, ListenState: "0A", Enabled: true},
-	}
+func initProtocols() *Protocols {
+	return NewProtocols(
+		[]string{TCPv4, TCPv6}, // TCP files
+		[]string{UDPv4, UDPv6}, // UDP files
+		"0A",                   // TCP listen state
+		"07",                   // UDP listen state
+	)
 }
 
 // setIPv4Only configures protocols to only show IPv4
-func setIPv4Only(protocols map[string]*Protocol) {
-	SetField(protocols, "tcp", "Files", []string{TCPv4})
-	SetField(protocols, "udp", "Files", []string{UDPv4})
+func setIPv4Only(p *Protocols) {
+	p.SetTCPFiles([]string{TCPv4})
+	p.SetUDPFiles([]string{UDPv4})
 }
 
 // setIPv6Only configures protocols to only show IPv6
-func setIPv6Only(protocols map[string]*Protocol) {
-	SetField(protocols, "tcp", "Files", []string{TCPv6})
-	SetField(protocols, "udp", "Files", []string{UDPv6})
+func setIPv6Only(p *Protocols) {
+	p.SetTCPFiles([]string{TCPv6})
+	p.SetUDPFiles([]string{UDPv6})
 }
 
 // adds entry to listeners if the socket is in listening state
@@ -131,7 +133,7 @@ func processName(pid int, extended bool) []string {
 }
 
 // collectListeners gathers all listening sockets for the specified protocols
-func collectListeners(protocols map[string]*Protocol, portFilter *map[PortNumber]bool, singleUser string, singlePID int, extended bool) int {
+func collectListeners(p *Protocols, portFilter *map[PortNumber]bool, singleUser string, singlePID int, extended bool) int {
 	// map inodes to pids by scanning /proc/*/fd (requires root)
 	inodeToPid := map[int]OwnerId{}
 	if isRoot() {
@@ -153,8 +155,20 @@ func collectListeners(protocols map[string]*Protocol, portFilter *map[PortNumber
 	}
 
 	exitCode := 1
-	for _, name := range []string{"udp", "tcp"} {
-		protocol := protocols[name]
+
+	// Process both UDP and TCP
+	protocolsToProcess := []struct {
+		name     string
+		protocol *Protocol
+	}{
+		{"udp", p.UDP},
+		{"tcp", p.TCP},
+	}
+
+	for _, protocolEntry := range protocolsToProcess {
+		name := protocolEntry.name
+		protocol := protocolEntry.protocol
+
 		if !protocol.Enabled {
 			continue
 		}
