@@ -126,10 +126,19 @@ func main() {
 			{"tcp", protocols.TCP.Listeners},
 		}
 		for _, p := range protocolsToOutput {
+			// Check if we have process info for any listener
+			hasProcessInfo := false
+			for _, listener := range p.listeners {
+				if listener.PID != 0 {
+					hasProcessInfo = true
+					break
+				}
+			}
+
 			lines := [][]string{}
 			if !suppressHeaders {
 				header := []string{strings.ToUpper(p.name), "ADDR", "USER"}
-				if isRoot() {
+				if hasProcessInfo {
 					header = append(header, "PID", "CMD")
 				}
 				lines = [][]string{header}
@@ -137,7 +146,7 @@ func main() {
 
 			for _, listener := range p.listeners {
 				line := []string{fmt.Sprintf("%d", listener.Port), strings.Join(listener.Addresses, ", "), listener.User}
-				if isRoot() {
+				if hasProcessInfo {
 					line = append(line, fmt.Sprintf("%d", listener.PID), strings.Join(listener.Cmd, " "))
 				}
 				lines = append(lines, line)
